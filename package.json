@@ -1,0 +1,1 @@
+{"dependencies":{"mineflayer":"latest"},"description":"无 GUI Minecraft 挂机 bot：以真实玩家身份连进 Java 版服务器并保持在线，掉线自动重连","engines":{"node":">=18"},"main":"bot.js","name":"mc-afk-bot","private":true,"scripts":{"start":"node bot.js"},"version":"1.0.0"}

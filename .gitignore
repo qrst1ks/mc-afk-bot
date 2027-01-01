@@ -1,0 +1,8 @@
+node_modules/
+viaproxy/
+node/
+*.log
+*.pid
+.env
+localtest/
+.DS_Store
