@@ -131,6 +131,15 @@ function connect() {
     startAntiAfk()
   })
 
+  bot.on('playerJoined', (player) => {
+    if (player.username !== config.username) log(`玩家进服：${player.username}`)
+  })
+  bot.on('playerLeft', (player) => {
+    if (player.username !== config.username) log(`玩家离开：${player.username}`)
+  })
+  bot.on('chat', (username, message) => {
+    if (username !== config.username) log(`聊天 <${username}> ${message}`)
+  })
   bot.on('death', () => {
     log('bot 死亡，等待自动重生')
     // mineflayer 默认自动重生；这里兜底手动触发一次
