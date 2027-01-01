@@ -2,8 +2,7 @@
 
 无 GUI 的 Minecraft 挂机 bot（Java 版），基于
 [Mineflayer](https://github.com/PrismarineJS/mineflayer) 直连服务器，
-以真实玩家身份占位保活。代码为原创实现，Mineflayer 仅作为依赖库使用，
-不是 Mineflayer 官方仓库的 fork。
+以真实玩家身份占位。
 
 ## 功能
 
