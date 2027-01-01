@@ -1,81 +1,49 @@
 # mc-afk-bot
 
-无 GUI 的 Minecraft 挂机 bot（Java 版）。不打开游戏客户端，
-用协议层以一个真实玩家的身份连进服务器并一直在线：
-服务器看到的就是一个正常玩家占着一个玩家位。
+无 GUI 的 Minecraft 挂机 bot（Java 版），基于
+[Mineflayer](https://github.com/PrismarineJS/mineflayer) 直连服务器，
+以真实玩家身份占位保活。代码为原创实现，仅把 Mineflayer 作为依赖库使用，
+不是 Mineflayer 官方仓库的 fork。
 
-## 它做什么、不做什么
+当前部署：两台 Vanilla 26.1 离线服各一个 Steve 实例，
+跑在 Altare Sandbox，Mineflayer 直连，无协议转换层。
 
-做：
+## 功能
 
-- 连服、保持在线（自动回应服务器的心跳包）
-- 掉线 / 被踢 / 服务器重启后自动重连（退避 5 秒到 5 分钟）
+- 连服保持在线，掉线/被踢/服务器重启后自动重连（退避 5 秒到 5 分钟）
 - 死亡自动重生
-- 每 45 秒转一下视角并挥手，防 AFK 插件踢人；不改变站位
-
-不做：挖矿、走路、打怪、聊天互动。站位不动，所以请把 bot
-的出生点 / 上线点放在安全的地方（不会饿死、不会被怪打死、
-不会掉进岩浆的位置）。饥饿和受伤在生存模式下照常发生。
-
-## 两种验证模式，先确认服务器是哪种
-
-看服务器 `server.properties` 里的 `online-mode`：
-
-| 服务器设置 | bot 配置 | 说明 |
-|---|---|---|
-| `online-mode=false`（离线服） | `MC_AUTH=offline` | 随便起个名字就能进，不需要任何账号。自己开的服最省事。 |
-| `online-mode=true`（正版验证） | `MC_AUTH=microsoft` | 必须用一个真实的微软 / Minecraft 账号。首次运行终端会打印设备码登录提示，在浏览器登录后令牌被缓存，之后免登录。 |
-
-注意：正版模式下 bot 占用的就是那个账号本身，你自己再用同一账号
-进服会把 bot 顶下线（bot 会自动重连，然后把你顶下去，来回互踢）。
-长期挂机建议用一个专门的小号，或者自己的服直接改离线模式 +
-白名单只放行 bot 名。
-
-服务器如果装了 AuthMe 之类登录插件，用 `MC_LOGIN_COMMAND`
-环境变量让 bot 进服后自动发 `/login 密码`；如果有白名单，
-先把 bot 名加进白名单；如果有反 bot 插件，可能需要把 bot
-加入例外名单——这不是代码能绕的。
+- 每 45 秒转视角并挥手防 AFK 踢出，不改变站位
+- 记录其他玩家进出和聊天到日志
+- 最小视距（tiny），单实例内存约 120-150MB
 
 ## 运行
 
-需要 Node.js >= 18。
+需要 Node.js >= 18，服务器版本需为 Mineflayer 支持的版本（当前 26.1）。
 
 ```bash
-cd mc-afk-bot
 npm install
-
-# 离线服、服务器就在本机：
-MC_HOST=localhost MC_USERNAME=AFK_Bot MC_AUTH=offline npm start
-
-# 正版验证的远程服务器：
-MC_HOST=example.com MC_PORT=25565 MC_USERNAME=你的账号标识 MC_AUTH=microsoft npm start
+MC_HOST=<服务器地址> MC_PORT=<端口> MC_USERNAME=Steve MC_AUTH=offline MC_VERSION=26.1 npm start
 ```
 
-看到日志 `已进服并在线` 就是挂上了。`Ctrl+C` 下线。
+多实例：复制启动命令，改 MC_HOST/MC_PORT 即可，
+每个实例一个 Node 进程。
 
-全部配置项见 `.env.example`。
+## 配置（环境变量）
 
-## 长期运行放哪
+见 .env.example。离线服（online-mode=false）用 MC_AUTH=offline，
+名字任意；正版验证服（online-mode=true）用 MC_AUTH=microsoft，
+首次运行按终端提示完成微软设备码登录。
 
-bot 本身很轻（最小视距，不渲染），但它必须跑在一台一直开着、
-能连到服务器的机器上：
+服务器有 AuthMe 类登录插件时，用 MC_LOGIN_COMMAND 设置进服后
+自动发送的指令，多条用分号分隔，如 `/register 密码 密码;/login 密码`。
+含密码时只放环境变量，不提交到仓库。
 
-- 服务器所在的那台电脑：`MC_HOST=localhost`，最稳，无网络变量
-- 家里另一台常开设备（Mac mini、NAS、树莓派）
-- 一台小 VPS / 免费托管的 Bot 槽位：注意别和服务器放在
-  同一个会因无人在线而停机的托管上互相等
+## 部署到 Linux 沙盒
 
-守护进程三选一：`pm2 start bot.js --name mc-afk`、
-systemd unit、或 Docker。程序自身已处理重连，守护进程只负责
-机器重启后拉起它。
+```bash
+./deploy.sh   # 便携安装 Node + npm install，生成 start-bot.sh
+./start-bot.sh
+```
 
-## 边界
-
-- 只支持 Java 版服务器，不支持基岩版（手机 / 主机 / Win10 版）。
-- 版本自动探测；Mineflayer 官方宣称支持 1.8 到 26.1。
-  探测失败时用 `MC_VERSION` 显式指定服务器版本。
-- bot 在线期间会加载它周围的区块、计入在线人数、影响睡觉
-  投票和刷怪上限等按玩家数计算的机制——这正是「占着服务器」
-  的效果，也是它的代价。
-- 如果你的目的只是让某个区块一直加载、而不是必须有玩家在线，
-  服务器端的 `/forceload` 或区块加载插件更轻，不需要 bot。
+deploy.sh 只装便携 Node（不装 Java、不装协议转换层），
+MC_HOST/MC_PORT/MC_USERNAME/MC_VERSION 可通过环境变量传入。

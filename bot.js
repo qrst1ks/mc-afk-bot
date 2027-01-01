@@ -18,7 +18,7 @@ const mineflayer = require('mineflayer')
 const config = {
   host: process.env.MC_HOST || 'localhost',
   port: Number(process.env.MC_PORT || 25565),
-  username: process.env.MC_USERNAME || 'AFK_Bot',
+  username: process.env.MC_USERNAME || 'Steve',
   // offline = 服务器 online-mode=false；microsoft = 正版验证服务器
   auth: process.env.MC_AUTH || 'offline',
   // 留空 = 自动探测服务器版本
