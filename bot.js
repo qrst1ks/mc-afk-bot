@@ -64,6 +64,16 @@ async function tgNotify(text) {
   }
 }
 
+// 被踢原因可能是 NBT 结构（如服务器关闭的 translate key），转成人话再推 TG。
+function kickReasonText(reason) {
+  const key = (reason && reason.value && reason.value.translate && reason.value.translate.value) || (reason && reason.translate)
+  if (key === 'multiplayer.disconnect.server_shutdown') return '服务器关闭'
+  if (key) return key
+  const text = (reason && reason.value && reason.value.text && reason.value.text.value) || (reason && reason.text)
+  if (text) return text
+  return typeof reason === 'string' ? reason : JSON.stringify(reason)
+}
+
 let bot = null
 let antiAfkTimer = null
 let reconnectTimer = null
@@ -184,7 +194,7 @@ function connect() {
   })
 
   bot.on('kicked', (reason) => {
-    const text = typeof reason === 'string' ? reason : JSON.stringify(reason)
+    const text = kickReasonText(reason)
     log(`被服务器踢出：${text}`)
     wasOnline = false
     outagePending = true
