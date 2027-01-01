@@ -14,6 +14,7 @@
 - 死亡自动重生
 - 每 45 秒转视角并挥手防 AFK 踢出，不改变站位
 - 记录其他玩家进出和聊天到日志
+- Telegram 转发：玩家进出、聊天、被踢时推送（死亡/复活/重连不推）
 - 最小视距（tiny），单实例内存约 120-150MB
 
 ## 运行
@@ -47,3 +48,15 @@ MC_HOST=<服务器地址> MC_PORT=<端口> MC_USERNAME=Steve MC_AUTH=offline MC_
 
 deploy.sh 只装便携 Node（不装 Java、不装协议转换层），
 MC_HOST/MC_PORT/MC_USERNAME/MC_VERSION 可通过环境变量传入。
+
+## Telegram 转发
+
+设置环境变量后启用，token 只放环境变量不进仓库：
+
+```bash
+MC_TG_TOKEN=<bot token> MC_TG_CHAT_ID=<chat id> MC_SERVER_LABEL=<服务器标签>
+```
+
+多实例部署时每个实例用不同 MC_SERVER_LABEL 区分，
+启动脚本命名如 start-mcserverhost.sh / start-fadehost.sh，
+日志对应 mcserverhost.log / fadehost.log。
