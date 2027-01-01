@@ -53,12 +53,15 @@ async function tgNotify(text) {
   if (!config.tgToken || !config.tgChatId) return
   const label = config.serverLabel ? `[${config.serverLabel}] ` : ''
   try {
-    await fetch(`https://api.telegram.org/bot${config.tgToken}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${config.tgToken}/sendMessage`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chat_id: config.tgChatId, text: label + text }),
     })
-  } catch (_) {}
+    if (!res.ok) log(`TG 推送失败：HTTP ${res.status}`)
+  } catch (err) {
+    log(`TG 推送失败：${err && err.message ? err.message : err}`)
+  }
 }
 
 let bot = null
@@ -66,6 +69,10 @@ let antiAfkTimer = null
 let reconnectTimer = null
 let reconnectDelayMs = 5000
 let stopping = false
+// Steve 是否已进服在线；掉线推送只在「在线 -> 断开」时发一次，
+// 重连失败不重复推，重新进服时推一条恢复通知与掉线成对。
+let wasOnline = false
+let outagePending = false
 
 function stopAntiAfk() {
   if (antiAfkTimer) {
@@ -130,6 +137,11 @@ function connect() {
 
   bot.once('spawn', () => {
     reconnectDelayMs = 5000
+    wasOnline = true
+    if (outagePending) {
+      outagePending = false
+      tgNotify('Steve 已重连进服')
+    }
     const pos = bot.entity ? bot.entity.position : null
     const where = pos
       ? `位置 ${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`
@@ -174,6 +186,8 @@ function connect() {
   bot.on('kicked', (reason) => {
     const text = typeof reason === 'string' ? reason : JSON.stringify(reason)
     log(`被服务器踢出：${text}`)
+    wasOnline = false
+    outagePending = true
     tgNotify(`Steve 被踢出：${text}`)
   })
 
@@ -188,6 +202,11 @@ function connect() {
   }
 
   bot.once('end', (reason) => {
+    if (wasOnline) {
+      wasOnline = false
+      outagePending = true
+      tgNotify('Steve 掉线，服务器可能停了，正在重连')
+    }
     stopAntiAfk()
     bot = null
     scheduleReconnect(reason || 'end')
