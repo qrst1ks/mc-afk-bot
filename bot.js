@@ -122,10 +122,13 @@ function connect() {
 
     if (config.loginCommand && !loginCommandSent) {
       loginCommandSent = true
-      setTimeout(() => {
-        if (bot) bot.chat(config.loginCommand)
-        log('已发送进服登录指令（内容不打日志）')
-      }, 1500)
+      const cmds = config.loginCommand.split(';').map((c) => c.trim()).filter(Boolean)
+      cmds.forEach((cmd, i) => {
+        setTimeout(() => {
+          if (bot) bot.chat(cmd)
+          log(`已发送进服登录指令 ${i + 1}/${cmds.length}（内容不打日志）`)
+        }, 1500 + i * 2500)
+      })
     }
 
     startAntiAfk()
