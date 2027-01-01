@@ -30,6 +30,9 @@ const config = {
   // look = 只转视角+挥手；jump = 再加原地跳；off = 完全不动
   antiAfkMode: process.env.MC_ANTI_AFK_MODE || 'look',
   logChat: process.env.MC_LOG_CHAT === '1',
+  tgToken: process.env.MC_TG_TOKEN || '',
+  tgChatId: process.env.MC_TG_CHAT_ID || '',
+  serverLabel: process.env.MC_SERVER_LABEL || '',
 }
 
 if (!['offline', 'microsoft'].includes(config.auth)) {
@@ -43,6 +46,19 @@ if (!['look', 'jump', 'off'].includes(config.antiAfkMode)) {
 
 function log(message) {
   console.log(`[${new Date().toISOString()}] ${message}`)
+}
+
+// Telegram 推送：玩家进出、聊天、被踢时通知。token 只从环境变量读。
+async function tgNotify(text) {
+  if (!config.tgToken || !config.tgChatId) return
+  const label = config.serverLabel ? `[${config.serverLabel}] ` : ''
+  try {
+    await fetch(`https://api.telegram.org/bot${config.tgToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: config.tgChatId, text: label + text }),
+    })
+  } catch (_) {}
 }
 
 let bot = null
@@ -135,13 +151,13 @@ function connect() {
   })
 
   bot.on('playerJoined', (player) => {
-    if (player.username !== config.username) log(`玩家进服：${player.username}`)
+    if (player.username !== config.username) { log(`玩家进服：${player.username}`); tgNotify(`玩家进服：${player.username}`) }
   })
   bot.on('playerLeft', (player) => {
-    if (player.username !== config.username) log(`玩家离开：${player.username}`)
+    if (player.username !== config.username) { log(`玩家离开：${player.username}`); tgNotify(`玩家离开：${player.username}`) }
   })
   bot.on('chat', (username, message) => {
-    if (username !== config.username) log(`聊天 <${username}> ${message}`)
+    if (username !== config.username) { log(`聊天 <${username}> ${message}`); tgNotify(`聊天 <${username}> ${message}`) }
   })
   bot.on('death', () => {
     log('bot 死亡，等待自动重生')
@@ -156,7 +172,9 @@ function connect() {
   })
 
   bot.on('kicked', (reason) => {
-    log(`被服务器踢出：${typeof reason === 'string' ? reason : JSON.stringify(reason)}`)
+    const text = typeof reason === 'string' ? reason : JSON.stringify(reason)
+    log(`被服务器踢出：${text}`)
+    tgNotify(`Steve 被踢出：${text}`)
   })
 
   bot.on('error', (err) => {
